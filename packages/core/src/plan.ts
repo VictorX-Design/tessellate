@@ -1,5 +1,5 @@
 import type { FigmaModel } from '@vertekum/ext-export-figma';
-import { fit, partOf } from './layout';
+import { aliasPlacer, fit, partOf } from './layout';
 import { styleForm } from './style-form';
 import type { ModelDiff } from './types';
 import {
@@ -53,6 +53,7 @@ export function plan(
   ];
   const ops: Op[] = [];
   const aliases: Op[] = [];
+  const place = aliasPlacer(model, capacity, policy);
 
   for (const collection of model.collections) {
     const diffCollection = diffed.collections.find(
@@ -79,7 +80,7 @@ export function plan(
       }
       for (const variable of collection.variables) {
         if (!changed.has(variable.name)) continue;
-        const { valuesByMode, alias } = partOf(variable, part);
+        const { valuesByMode, alias } = partOf(variable, part, place);
         ops.push({
           op: 'upsertVariable',
           collection: part.name,
@@ -89,13 +90,21 @@ export function plan(
           ...(variable.deprecated !== undefined
             ? { deprecated: variable.deprecated }
             : {}),
+          ...(variable.hiddenFromPublishing
+            ? { hiddenFromPublishing: true as const }
+            : {}),
           // The stamp records what THIS part holds, in host mode names — a split part holds
           // one mode, and drift is measured against exactly that.
           stamp: stampFor(
             part.name,
             variable.name,
             model.version,
-            appliedForm(valuesByMode, alias),
+            appliedForm(
+              valuesByMode,
+              alias,
+              undefined,
+              variable.hiddenFromPublishing,
+            ),
           ),
         });
         for (const [mode, target] of Object.entries(alias)) {
@@ -110,7 +119,7 @@ export function plan(
       }
     }
   }
-  ops.push(...aliases);
+  ops.push(...targetsFirst(aliases));
 
   for (const style of model.styles) {
     const state = diffed.styles.find(
@@ -164,4 +173,40 @@ export function plan(
   }
 
   return { ops, notes };
+}
+
+/**
+ * Alias bindings, each variable's after its targets' own: a variable created this apply holds no
+ * value in a mode it will alias until that alias lands, and a host may read the gap (Figma fills
+ * it with a placeholder) when something already pointing at it is re-pointed. Order is otherwise
+ * kept. Alias chains don't loop, so this terminates.
+ */
+function targetsFirst(aliases: Op[]): Op[] {
+  const key = (collection: string, name: string) =>
+    `${collection}\u0000${name}`;
+  const byVariable = new Map<string, Op[]>();
+  for (const op of aliases) {
+    if (op.op !== 'bindAlias') continue;
+    const k = key(op.collection, op.name);
+    byVariable.set(k, [...(byVariable.get(k) ?? []), op]);
+  }
+  const out: Op[] = [];
+  const done = new Set<string>();
+  const visiting = new Set<string>();
+  const visit = (k: string): void => {
+    if (done.has(k) || visiting.has(k)) return;
+    visiting.add(k);
+    for (const op of byVariable.get(k) ?? []) {
+      if (op.op === 'bindAlias') {
+        visit(key(op.target.collection, op.target.name));
+      }
+    }
+    visiting.delete(k);
+    done.add(k);
+    out.push(...(byVariable.get(k) ?? []));
+  };
+  for (const op of aliases) {
+    if (op.op === 'bindAlias') visit(key(op.collection, op.name));
+  }
+  return out;
 }

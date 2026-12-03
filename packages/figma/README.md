@@ -90,6 +90,20 @@ carry a mode per composition (`color-mode` → `acme/light`, `acme/dark`, `globe
 files. It lists the model's compositions and, per merged collection, which modes belong to
 which — read from the model's `modeSources`, never parsed from mode names.
 
+### Variables kept behind the set
+
+A model can keep a modifier's overrides **behind** the set's variable: the set's variable
+(`theme/accent`) stays where design files bind it, and in each composition whose modifier
+overrides it, its mode aliases a copy in that composition's own collection
+(`sub-theme/acme`, with that composition's contexts as modes). The plugin writes the copies
+**hidden from publishing**, so a published library shows the set's variable only, and the
+frame's modes pick the copy's value. A copy the model stops hiding is shown again.
+
+Since one name can then live in two collections, every reference in the model names its
+collection, and an alias always reaches the collection it names. A model older than
+`draft.07` is refused; re-export it. A file applied from an older model doesn't show its
+aliases as edited.
+
 ### What the file remembers
 
 The first successful apply **binds** the design file to the artifact it came from. The

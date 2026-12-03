@@ -30,11 +30,11 @@ importers:
   packages/core:
     dependencies:
       '@vertekum/core':
-        specifier: ^0.15.0
-        version: 0.15.0
+        specifier: ^0.16.0
+        version: 0.16.0
       '@vertekum/ext-export-figma':
-        specifier: ^0.15.0
-        version: 0.15.0(@vertekum/core@0.15.0)
+        specifier: ^0.16.0
+        version: 0.16.0(@vertekum/core@0.16.0)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -586,16 +586,16 @@ packages:
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
-  '@vertekum/core@0.15.0':
-    resolution: {integrity: sha512-1YaDlkKtRU8+rYV0PgW77xo+8spsu/BTQ82G8nuAwcAlhoXx+T6W8lOaJZEDD5j3LFI9YuDKe87NFifSi7BQ4A==}
+  '@vertekum/core@0.16.0':
+    resolution: {integrity: sha512-d7InQMFb4NbNZCkd/VN5T6+vbOEAR9h1Bwgy5h2woLZc10pGX46SG8vLNuowWLRFbxQgH/xXAQR00XoaOSNDSA==}
 
-  '@vertekum/ext-export-figma@0.15.0':
-    resolution: {integrity: sha512-50aHjoCmEk7vxDmixBaiaZ0dj6XNXd9yf1JF2sL3enCx1M9WtXIdmnqf4oA7o7qYfT7suc7TgcAkj1oAXDVUXQ==}
+  '@vertekum/ext-export-figma@0.16.0':
+    resolution: {integrity: sha512-CDbw4/kmZ+1qpAmv7IXWkgY0Wy9SMKrVOAxcb01pvDwSpadvv2Z3tt8b6BsdZKUWXPe3QgUoBXPK12GXSXXmaQ==}
     peerDependencies:
-      '@vertekum/core': 0.15.0
+      '@vertekum/core': 0.16.0
 
-  '@vertekum/schema-dtcg@0.15.0':
-    resolution: {integrity: sha512-O0pgJEDza5dX5DibqPU97vPQia4X5grFER9wd8tUqNDfA0Ji8HpicYxA/kNSJ5DW2NkwqvBuAbvbecnPBFoJng==}
+  '@vertekum/schema-dtcg@0.16.0':
+    resolution: {integrity: sha512-kIDQtOCPTNul3I5gnDD+YwI8HGW2UbC2pDDbOmuDJMBxnautdPFPMSVgz+XVugTjCTKwucL9B/joaN1awjGDqg==}
 
   '@vitest/expect@3.2.7':
     resolution: {integrity: sha512-E8eBXaKibuvH2pSZErOjdVb5vF4PbKYcrnluBTYxEk1l/VhhwZg1kZQsdtjq+CsF5CFydf2Rdkz7jDHKSisi3w==}
@@ -1170,20 +1170,20 @@ snapshots:
 
   '@types/semver@7.8.0': {}
 
-  '@vertekum/core@0.15.0':
+  '@vertekum/core@0.16.0':
     dependencies:
-      '@vertekum/schema-dtcg': 0.15.0
+      '@vertekum/schema-dtcg': 0.16.0
       ajv: 8.20.0
       culori: 4.0.2
       semver: 7.8.5
       zod: 3.25.76
 
-  '@vertekum/ext-export-figma@0.15.0(@vertekum/core@0.15.0)':
+  '@vertekum/ext-export-figma@0.16.0(@vertekum/core@0.16.0)':
     dependencies:
-      '@vertekum/core': 0.15.0
+      '@vertekum/core': 0.16.0
       zod: 3.25.76
 
-  '@vertekum/schema-dtcg@0.15.0': {}
+  '@vertekum/schema-dtcg@0.16.0': {}
 
   '@vitest/expect@3.2.7':
     dependencies:

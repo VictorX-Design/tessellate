@@ -1,4 +1,4 @@
-import type { FigmaType } from '@vertekum/ext-export-figma';
+import type { FigmaType, VariableRef } from '@vertekum/ext-export-figma';
 import type { Binding } from './binding';
 import type { Retirement } from './retire';
 
@@ -21,7 +21,10 @@ export interface SnapshotVariable {
   name: string;
   type: FigmaType;
   valuesByMode: Record<string, unknown>;
-  alias?: Record<string, string>;
+  /** Per mode, the variable this mode aliases — with its collection. */
+  alias?: Record<string, VariableRef>;
+  /** Kept out of a published library. */
+  hiddenFromPublishing?: boolean;
   /** The host description — its first line carries a deprecation (see `deprecation.ts`). */
   description?: string;
   /** Present when tessellate wrote it before; absent on foreign variables. */
@@ -71,14 +74,17 @@ export interface HostAdapter {
       valuesByMode: Record<string, unknown>;
       /** The model's deprecation; undefined lifts any the host carries. */
       deprecated?: string;
+      /** Kept out of a published library; absent = published (a hidden variable is shown again). */
+      hiddenFromPublishing?: true;
       stamp: Stamp;
     },
   ): Promise<void>;
+  /** Aliases one mode to `target`, found by collection AND name — never by name alone. */
   bindAlias(
     collection: string,
     name: string,
     mode: string,
-    target: string,
+    target: VariableRef,
   ): Promise<void>;
   /**
    * Writes the plain values, then binds exactly `bindings` — a bindable member not listed is
@@ -148,6 +154,7 @@ export type Op =
       type: FigmaType;
       valuesByMode: Record<string, unknown>;
       deprecated?: string;
+      hiddenFromPublishing?: true;
       stamp: Stamp;
     }
   | {
@@ -155,7 +162,7 @@ export type Op =
       collection: string;
       name: string;
       mode: string;
-      target: string;
+      target: VariableRef;
     }
   | {
       op: 'upsertTextStyle';
@@ -227,11 +234,12 @@ export function normalizeNumbers(value: unknown): unknown {
  */
 export function appliedForm(
   valuesByMode: Record<string, unknown>,
-  alias: Record<string, string> | undefined,
+  alias: Record<string, VariableRef | string> | undefined,
   modes?: ReadonlySet<string>,
+  hidden?: boolean,
 ): string {
   const values: Record<string, unknown> = {};
-  const aliases: Record<string, string> = {};
+  const aliases: Record<string, VariableRef | string> = {};
   for (const [mode, value] of Object.entries(valuesByMode)) {
     if (modes && !modes.has(mode)) continue;
     if (alias?.[mode] === undefined) values[mode] = normalizeNumbers(value);
@@ -240,13 +248,37 @@ export function appliedForm(
     if (modes && !modes.has(mode)) continue;
     aliases[mode] = target;
   }
-  return stable({ values, alias: aliases });
+  // `hidden` only when set, so a published variable's form is what it always was.
+  return stable({
+    values,
+    alias: aliases,
+    ...(hidden ? { hidden: true } : {}),
+  });
+}
+
+/**
+ * Stamps written before `draft.07` name an alias target by name alone. Compared against them,
+ * a host alias is reduced to its name — so updating tessellate doesn't make every aliased
+ * variable look edited.
+ */
+export function namesOnly(
+  alias: Record<string, VariableRef> | undefined,
+): Record<string, string> | undefined {
+  if (alias === undefined) return undefined;
+  return Object.fromEntries(
+    Object.entries(alias).map(([mode, target]) => [mode, target.name]),
+  );
+}
+
+/** A stamp from a contract whose aliases named no collection (`draft.01`–`draft.06`). */
+export function legacyAliasStamp(stamp: Stamp): boolean {
+  return /^draft\.0[1-6]$/.test(stamp.modelVersion);
 }
 
 /** The modes a variable's form covers — values and aliases alike. */
 export function formModes(
   valuesByMode: Record<string, unknown>,
-  alias: Record<string, string> | undefined,
+  alias: Record<string, unknown> | undefined,
 ): Set<string> {
   return new Set([...Object.keys(valuesByMode), ...Object.keys(alias ?? {})]);
 }
@@ -256,7 +288,7 @@ export function stampModes(stamp: Stamp): Set<string> | undefined {
   try {
     const parsed = JSON.parse(stamp.applied) as {
       values?: Record<string, unknown>;
-      alias?: Record<string, string>;
+      alias?: Record<string, unknown>;
     };
     return formModes(parsed.values ?? {}, parsed.alias);
   } catch {

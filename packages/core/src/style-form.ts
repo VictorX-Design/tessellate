@@ -56,16 +56,23 @@ export function styleForm(
       `style '${style.name}': ${property} not bound to '${variable}' — ${why}`,
     );
 
-  for (const { property, value, variable } of style.properties) {
+  for (const {
+    property,
+    value,
+    variable,
+    collection: named,
+  } of style.properties) {
     if (variable === undefined) continue;
-    const held = model.collections
-      .map((collection) => ({
-        collection,
-        found: collection.variables.find((v) => v.name === variable),
-      }))
-      .find(({ found }) => found !== undefined);
-    if (!held?.found) {
-      refuse(property, variable, 'the model has no such variable');
+    // A member names its collection: the same name can live in another (a hidden copy).
+    const home = model.collections.find((c) => c.name === named);
+    const found = home?.variables.find((v) => v.name === variable);
+    const held = home && found ? { collection: home, found } : undefined;
+    if (!held) {
+      refuse(
+        property,
+        variable,
+        `the model has no such variable in '${named ?? '?'}'`,
+      );
       continue;
     }
     const wants = BINDABLE[property];

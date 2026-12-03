@@ -41,7 +41,7 @@ test('a binding names the artifact, its compositions, version and time', async (
   expect(binding).toEqual({
     target: 'figma-brands',
     compositions: ['default', 'alt'],
-    modelVersion: 'draft.06',
+    modelVersion: 'draft.07',
     appliedAt: '2026-09-23T12:00:00.000Z',
     label: 'figma-brands · default + alt',
   });
@@ -187,7 +187,9 @@ test('a "not available" sentinel applies like any alias, and re-diffs clean', as
   const berry = host.collections
     .get('palette')
     ?.variables.find((v) => v.name === 'color/berry/500');
-  expect(berry?.alias).toEqual({ globex: 'NOT_AVAILABLE/COLOR' });
+  expect(berry?.alias).toEqual({
+    globex: { collection: 'NOT_AVAILABLE', name: 'NOT_AVAILABLE/COLOR' },
+  });
   expect(host.collections.get('NOT_AVAILABLE')?.variables[0]?.name).toBe(
     'NOT_AVAILABLE/COLOR',
   );

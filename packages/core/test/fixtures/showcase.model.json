@@ -1,5 +1,5 @@
 {
-  "version": "draft.06",
+  "version": "draft.07",
   "source": {
     "target": "figma-native",
     "compositions": ["showcase"],
@@ -30,7 +30,10 @@
           "scopes": [],
           "codeSyntax": {},
           "alias": {
-            "default": "color/accent"
+            "default": {
+              "collection": "color-mode",
+              "name": "color/accent"
+            }
           },
           "sources": {
             "default": "core"

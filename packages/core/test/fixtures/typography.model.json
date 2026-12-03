@@ -1,5 +1,5 @@
 {
-  "version": "draft.06",
+  "version": "draft.07",
   "source": {
     "target": "figma",
     "compositions": ["acme", "globex"],
@@ -96,7 +96,10 @@
           "scopes": [],
           "codeSyntax": {},
           "alias": {
-            "acme": "NOT_AVAILABLE/FLOAT"
+            "acme": {
+              "collection": "NOT_AVAILABLE",
+              "name": "NOT_AVAILABLE/FLOAT"
+            }
           },
           "sources": {
             "acme": "acme/core",
@@ -186,27 +189,32 @@
         {
           "property": "font-family",
           "value": "Inter, sans-serif",
-          "variable": "font/family/sans"
+          "variable": "font/family/sans",
+          "collection": "core"
         },
         {
           "property": "font-size",
           "value": "20px",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "font-weight",
           "value": 700,
-          "variable": "font/weight/bold"
+          "variable": "font/weight/bold",
+          "collection": "core"
         },
         {
           "property": "letter-spacing",
           "value": "-0.5px",
-          "variable": "font/tracking/tight"
+          "variable": "font/tracking/tight",
+          "collection": "core"
         },
         {
           "property": "line-height",
           "value": 1.25,
-          "variable": "font/leading/snug"
+          "variable": "font/leading/snug",
+          "collection": "core"
         }
       ],
       "source": {
@@ -227,22 +235,26 @@
         {
           "property": "font-family",
           "value": "Inter, sans-serif",
-          "variable": "font/family/sans"
+          "variable": "font/family/sans",
+          "collection": "core"
         },
         {
           "property": "font-size",
           "value": "20px",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "font-weight",
           "value": 900,
-          "variable": "font/weight/black"
+          "variable": "font/weight/black",
+          "collection": "core"
         },
         {
           "property": "letter-spacing",
           "value": "0.02em",
-          "variable": "font/tracking/wide"
+          "variable": "font/tracking/wide",
+          "collection": "core"
         },
         {
           "property": "line-height",
@@ -309,17 +321,20 @@
         {
           "property": "font-family",
           "value": "Inter, sans-serif",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "font-size",
           "value": "20px",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "letter-spacing",
           "value": "0.05em",
-          "variable": "font/tracking/tight"
+          "variable": "font/tracking/tight",
+          "collection": "core"
         }
       ],
       "source": {
@@ -338,27 +353,32 @@
         {
           "property": "font-family",
           "value": "Inter, sans-serif",
-          "variable": "font/family/sans"
+          "variable": "font/family/sans",
+          "collection": "core"
         },
         {
           "property": "font-size",
           "value": "20px",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "font-weight",
           "value": 700,
-          "variable": "font/weight/bold"
+          "variable": "font/weight/bold",
+          "collection": "core"
         },
         {
           "property": "letter-spacing",
           "value": "-0.5px",
-          "variable": "font/tracking/tight"
+          "variable": "font/tracking/tight",
+          "collection": "core"
         },
         {
           "property": "line-height",
           "value": "25px",
-          "variable": "font/leading/title"
+          "variable": "font/leading/title",
+          "collection": "core"
         }
       ],
       "source": {
@@ -379,27 +399,32 @@
         {
           "property": "font-family",
           "value": "Inter, sans-serif",
-          "variable": "font/family/sans"
+          "variable": "font/family/sans",
+          "collection": "core"
         },
         {
           "property": "font-size",
           "value": "20px",
-          "variable": "font/size/200"
+          "variable": "font/size/200",
+          "collection": "core"
         },
         {
           "property": "font-weight",
           "value": 700,
-          "variable": "font/weight/bold"
+          "variable": "font/weight/bold",
+          "collection": "core"
         },
         {
           "property": "letter-spacing",
           "value": "-0.5px",
-          "variable": "font/tracking/tight"
+          "variable": "font/tracking/tight",
+          "collection": "core"
         },
         {
           "property": "line-height",
           "value": "24px",
-          "variable": "font/family/sans"
+          "variable": "font/family/sans",
+          "collection": "core"
         }
       ],
       "source": {

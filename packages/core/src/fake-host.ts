@@ -1,3 +1,4 @@
+import type { VariableRef } from '@vertekum/ext-export-figma';
 import { type Binding, parseBinding } from './binding';
 import { withDeprecation } from './deprecation';
 import {
@@ -65,6 +66,7 @@ export class FakeHost implements HostAdapter {
       type: SnapshotCollection['variables'][0]['type'];
       valuesByMode: Record<string, unknown>;
       deprecated?: string;
+      hiddenFromPublishing?: true;
       stamp: Stamp;
     },
   ): Promise<void> {
@@ -84,12 +86,14 @@ export class FakeHost implements HostAdapter {
       existing.alias = undefined;
       existing.stamp = variable.stamp;
       existing.description = description;
+      existing.hiddenFromPublishing = variable.hiddenFromPublishing === true;
     } else {
       held.variables.push({
         name: variable.name,
         type: variable.type,
         valuesByMode: { ...variable.valuesByMode },
         stamp: variable.stamp,
+        hiddenFromPublishing: variable.hiddenFromPublishing === true,
         ...(description !== '' ? { description } : {}),
       });
     }
@@ -99,15 +103,19 @@ export class FakeHost implements HostAdapter {
     collection: string,
     name: string,
     mode: string,
-    target: string,
+    target: VariableRef,
   ): Promise<void> {
     const held = this.collections.get(collection);
     const variable = held?.variables.find((v) => v.name === name);
     if (!variable) throw new Error(`no variable '${collection}/${name}'`);
-    const exists = [...this.collections.values()].some((c) =>
-      c.variables.some((v) => v.name === target),
-    );
-    if (!exists) throw new Error(`alias target '${target}' does not exist`);
+    const exists = this.collections
+      .get(target.collection)
+      ?.variables.some((v) => v.name === target.name);
+    if (!exists) {
+      throw new Error(
+        `alias target '${target.collection}/${target.name}' does not exist`,
+      );
+    }
     variable.alias = { ...variable.alias, [mode]: target };
   }
 

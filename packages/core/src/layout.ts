@@ -1,6 +1,8 @@
 import type {
   FigmaCollection,
+  FigmaModel,
   FigmaVariable,
+  VariableRef,
 } from '@vertekum/ext-export-figma';
 import type { PlanPolicy } from './types';
 
@@ -51,17 +53,43 @@ export function fit(
   };
 }
 
+/** Where an alias target lands in the host: a collection split for the seat holds it in a part. */
+export type AliasPlacer = (target: VariableRef, mode: string) => VariableRef;
+
+/**
+ * The host address of a model alias target: unchanged, or — when the target's collection is
+ * split for the seat — the part holding the aliasing mode, else the first part.
+ */
+export function aliasPlacer(
+  model: FigmaModel,
+  capacity: number | undefined,
+  policy: PlanPolicy,
+): AliasPlacer {
+  return (target, mode) => {
+    const held = model.collections.find((c) => c.name === target.collection);
+    if (!held) return target;
+    const { parts } = fit(held, capacity, policy);
+    if (parts.length <= 1) return target;
+    const part = parts.find((p) => p.modes.includes(mode)) ?? parts[0];
+    return part ? { collection: part.name, name: target.name } : target;
+  };
+}
+
 /** A variable as one part holds it: that part's modes only; an alias wins its mode. */
 export function partOf(
   variable: FigmaVariable,
   part: Part,
-): { valuesByMode: Record<string, unknown>; alias: Record<string, string> } {
+  place: AliasPlacer = (target) => target,
+): {
+  valuesByMode: Record<string, unknown>;
+  alias: Record<string, VariableRef>;
+} {
   const valuesByMode: Record<string, unknown> = {};
-  const alias: Record<string, string> = {};
+  const alias: Record<string, VariableRef> = {};
   for (const mode of part.modes) {
     const target = variable.alias?.[mode];
     if (target !== undefined) {
-      alias[mode] = target;
+      alias[mode] = place(target, mode);
       continue;
     }
     if (variable.valuesByMode[mode] !== undefined) {

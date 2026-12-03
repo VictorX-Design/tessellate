@@ -1,6 +1,6 @@
 import type { FigmaModel, FigmaVariable } from '@vertekum/ext-export-figma';
 import { deprecationIn } from './deprecation';
-import { fit, partOf } from './layout';
+import { aliasPlacer, fit, partOf } from './layout';
 import { retired } from './retire';
 import { styleForm } from './style-form';
 import {
@@ -9,7 +9,9 @@ import {
   DEFAULT_POLICY,
   formModes,
   type HostSnapshot,
+  legacyAliasStamp,
   type ModelDiff,
+  namesOnly,
   normalizeNumbers,
   type PlanPolicy,
   type SnapshotVariable,
@@ -35,7 +37,12 @@ import {
 
 /** What the model wants a variable's stored comparison form to be. */
 function desired(variable: FigmaVariable): string {
-  return appliedForm(variable.valuesByMode, variable.alias);
+  return appliedForm(
+    variable.valuesByMode,
+    variable.alias,
+    undefined,
+    variable.hiddenFromPublishing,
+  );
 }
 
 /** What the host holds, over the modes the model speaks for (see `appliedForm`). */
@@ -44,6 +51,7 @@ function held(variable: SnapshotVariable, wanted: FigmaVariable): string {
     variable.valuesByMode,
     variable.alias,
     formModes(wanted.valuesByMode, wanted.alias),
+    variable.hiddenFromPublishing,
   );
 }
 
@@ -55,8 +63,11 @@ function drifted(variable: SnapshotVariable): boolean {
   if (variable.stamp === undefined) return false;
   const have = appliedForm(
     variable.valuesByMode,
-    variable.alias,
+    legacyAliasStamp(variable.stamp)
+      ? namesOnly(variable.alias)
+      : variable.alias,
     stampModes(variable.stamp),
+    variable.hiddenFromPublishing,
   );
   return have !== variable.stamp.applied;
 }
@@ -100,6 +111,13 @@ function variableState(
   );
   if (stable(wanted.alias ?? {}) !== stable(hostAlias)) {
     details.push('alias binding changes');
+  }
+  if (!!wanted.hiddenFromPublishing !== !!hostVar.hiddenFromPublishing) {
+    details.push(
+      wanted.hiddenFromPublishing
+        ? 'hidden from publishing'
+        : 'shown in publishing',
+    );
   }
   if (isDrift) {
     details.push(
@@ -156,6 +174,7 @@ export function diff(
     drift: 0,
     remove: 0,
   };
+  const place = aliasPlacer(model, capacity, policy);
   const collections: CollectionDiff[] = model.collections.map((wanted) => {
     const { parts } = fit(wanted, capacity, policy);
     const hosts = parts.map((part) => ({
@@ -167,7 +186,7 @@ export function diff(
         hosts.map(({ part, host }) => ({
           part: part.name,
           ...variableState(
-            { ...variable, ...partOf(variable, part) },
+            { ...variable, ...partOf(variable, part, place) },
             host?.variables.find((v) => v.name === variable.name),
           ),
         })),

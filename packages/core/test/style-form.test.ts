@@ -86,7 +86,7 @@ test('a variable the model lacks, an em letter-spacing, a type mismatch: plain v
     'font-weight',
   ]);
   expect(display.notes).toEqual([
-    "style 'typography/display': letter-spacing not bound to 'font/tracking/wide' — the model has no such variable",
+    "style 'typography/display': letter-spacing not bound to 'font/tracking/wide' — the model has no such variable in 'core'",
   ]);
 
   const caption = styleForm(styleOf(m, 'caption'), m, undefined);

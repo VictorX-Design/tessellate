@@ -2,6 +2,7 @@ export type {
   FigmaModel,
   FigmaType,
   FigmaVariable,
+  VariableRef,
 } from '@vertekum/ext-export-figma';
 export { type ApplyReport, apply } from './apply';
 export {

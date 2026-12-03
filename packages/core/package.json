@@ -10,8 +10,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@vertekum/core": "^0.15.0",
-    "@vertekum/ext-export-figma": "^0.15.0",
+    "@vertekum/core": "^0.16.0",
+    "@vertekum/ext-export-figma": "^0.16.0",
     "ajv": "^8.20.0"
   }
 }

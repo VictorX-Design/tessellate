@@ -26,12 +26,12 @@ test('intake validates and pins the version', async () => {
   );
   const unsupported = await readModel('{"version": "draft.03"}');
   expect('issues' in unsupported && unsupported.issues[0]?.message).toMatch(
-    /version "draft\.03" is not supported \(supported: draft\.06\)/,
+    /version "draft\.03" is not supported \(supported: draft\.07\)/,
   );
-  // draft.05 line heights are multipliers; draft.06 gives px — a draft.05 model is re-exported.
-  const previous = await readModel('{"version": "draft.05"}');
+  // draft.06 aliases name no collection; draft.07 does — a draft.06 model is re-exported.
+  const previous = await readModel('{"version": "draft.06"}');
   expect('issues' in previous && previous.issues[0]?.message).toMatch(
-    /version "draft\.05" is not supported/,
+    /version "draft\.06" is not supported/,
   );
   const notJson = await readModel('nope');
   expect('issues' in notJson && notJson.issues[0]?.message).toMatch(/not JSON/);
@@ -67,7 +67,10 @@ test('aliases become real bindings, in order, cross-collection', async () => {
   const base = host.collections.get('base');
   const text = base?.variables.find((v) => v.name === 'color/text');
   // color/text aliases color/accent, which lives in the color-mode COLLECTION.
-  expect(text?.alias?.default).toBe('color/accent');
+  expect(text?.alias?.default).toEqual({
+    collection: 'color-mode',
+    name: 'color/accent',
+  });
 });
 
 test('a host edit is DRIFT, named as such, and applying overwrites it', async () => {

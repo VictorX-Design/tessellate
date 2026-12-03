@@ -7,6 +7,7 @@ import {
   type SnapshotVariable,
   type Stamp,
   type StyleBinding,
+  type VariableRef,
   withDeprecation,
 } from '@tessellate/core';
 import {
@@ -66,9 +67,14 @@ function readStamp(node: {
   }
 }
 
-async function variableName(id: string): Promise<string> {
+/** An alias target, named with its collection — the same name can live in two. */
+async function variableRef(id: string): Promise<VariableRef> {
   const target = await figma.variables.getVariableByIdAsync(id);
-  return target?.name ?? id;
+  if (!target) return { collection: '', name: id };
+  const collection = await figma.variables.getVariableCollectionByIdAsync(
+    target.variableCollectionId,
+  );
+  return { collection: collection?.name ?? '', name: target.name };
 }
 
 export class FigmaAdapter implements HostAdapter {
@@ -81,7 +87,7 @@ export class FigmaAdapter implements HostAdapter {
         const variable = await figma.variables.getVariableByIdAsync(id);
         if (!variable) continue;
         const valuesByMode: Record<string, unknown> = {};
-        const alias: Record<string, string> = {};
+        const alias: Record<string, VariableRef> = {};
         for (const [modeId, value] of Object.entries(variable.valuesByMode)) {
           const mode = modeName.get(modeId) ?? modeId;
           if (
@@ -89,7 +95,7 @@ export class FigmaAdapter implements HostAdapter {
             typeof value === 'object' &&
             (value as { type?: string }).type === 'VARIABLE_ALIAS'
           ) {
-            alias[mode] = await variableName((value as { id: string }).id);
+            alias[mode] = await variableRef((value as { id: string }).id);
           } else {
             valuesByMode[mode] = value;
           }
@@ -102,6 +108,7 @@ export class FigmaAdapter implements HostAdapter {
           ...(variable.description
             ? { description: variable.description }
             : {}),
+          hiddenFromPublishing: variable.hiddenFromPublishing,
           stamp: readStamp(variable),
         });
       }
@@ -187,6 +194,7 @@ export class FigmaAdapter implements HostAdapter {
       type: SnapshotVariable['type'];
       valuesByMode: Record<string, unknown>;
       deprecated?: string;
+      hiddenFromPublishing?: true;
       stamp: Stamp;
     },
   ): Promise<void> {
@@ -210,6 +218,8 @@ export class FigmaAdapter implements HostAdapter {
       variable.description,
       wanted.deprecated,
     );
+    // Written either way: a copy that stops being hidden is shown again.
+    variable.hiddenFromPublishing = wanted.hiddenFromPublishing === true;
     variable.setPluginData(STAMP_KEY, JSON.stringify(wanted.stamp));
   }
 
@@ -231,21 +241,33 @@ export class FigmaAdapter implements HostAdapter {
     collectionName: string,
     name: string,
     mode: string,
-    targetName: string,
+    targetRef: VariableRef,
   ): Promise<void> {
     const { collection, variable } = await this.variable(collectionName, name);
     if (!variable) throw new Error(`no variable '${collectionName}/${name}'`);
-    // Targets may live in ANY local collection.
+    // The target is found by collection AND name. A collection split for the seat holds it in
+    // one of its `<collection>/<mode>` parts.
+    const local = await figma.variables.getLocalVariableCollectionsAsync();
+    const exact = local.filter((c) => c.name === targetRef.collection);
+    const parts = local.filter((c) =>
+      c.name.startsWith(`${targetRef.collection}/`),
+    );
     let target: Variable | undefined;
-    for (const held of await figma.variables.getLocalVariableCollectionsAsync()) {
+    for (const held of exact.length > 0 ? exact : parts) {
       for (const id of held.variableIds) {
         const candidate = await figma.variables.getVariableByIdAsync(id);
-        if (candidate?.name === targetName) target = candidate;
+        if (candidate && candidate.name === targetRef.name) target = candidate;
       }
+      if (target) break;
     }
-    if (!target) throw new Error(`alias target '${targetName}' does not exist`);
+    if (!target) {
+      throw new Error(
+        `alias target '${targetRef.collection}/${targetRef.name}' does not exist`,
+      );
+    }
     const modeId = collection.modes.find((m) => m.name === mode)?.modeId;
     if (!modeId) throw new Error(`no mode '${mode}' in '${collectionName}'`);
+    await this.loadFacesThrough(variable, target);
     variable.setValueForMode(
       modeId,
       figma.variables.createVariableAlias(target),
@@ -353,6 +375,59 @@ export class FigmaAdapter implements HostAdapter {
   }
 
   /** Every face a text style can render with: its own, and each its bound variables reach. */
+  /** Whether a variable reaches another through its alias chain, in any mode. */
+  private async reaches(
+    fromId: string,
+    toId: string,
+    depth = 0,
+  ): Promise<boolean> {
+    if (fromId === toId) return true;
+    if (depth > 8) return false;
+    const from = await figma.variables.getVariableByIdAsync(fromId);
+    for (const value of Object.values(from?.valuesByMode ?? {})) {
+      if (
+        value !== null &&
+        typeof value === 'object' &&
+        (value as { type?: string }).type === 'VARIABLE_ALIAS' &&
+        (await this.reaches((value as VariableAlias).id, toId, depth + 1))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Figma refuses to re-point a family variable a text style follows — directly or through
+   * aliases — until the faces its new value reaches are loaded. So before an alias lands on a
+   * STRING variable, load the target's families at every weight those styles use.
+   */
+  private async loadFacesThrough(
+    variable: Variable,
+    target: Variable,
+  ): Promise<void> {
+    if (variable.resolvedType !== 'STRING') return;
+    const families = (await this.resolvedValues(target, 0)).filter(
+      (f): f is string => typeof f === 'string',
+    );
+    if (families.length === 0) return;
+    for (const style of await figma.getLocalTextStylesAsync()) {
+      const bound = style.boundVariables?.fontFamily;
+      if (!bound || !(await this.reaches(bound.id, variable.id))) continue;
+      const weight = style.boundVariables?.fontWeight;
+      const weightVariable = weight
+        ? await figma.variables.getVariableByIdAsync(weight.id)
+        : null;
+      const weights = [
+        undefined,
+        ...(weightVariable
+          ? (await this.resolvedValues(weightVariable, 0)).map(weightOf)
+          : []),
+      ];
+      await this.loadFaces(families, weights, style.fontName);
+    }
+  }
+
   private async loadStyleFaces(style: TextStyle): Promise<void> {
     const reach = async (alias: VariableAlias | undefined) => {
       if (!alias) return [];
