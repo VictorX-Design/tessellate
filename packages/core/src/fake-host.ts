@@ -23,6 +23,8 @@ export class FakeHost implements HostAdapter {
   binding: string | undefined;
   /** Which style each layer uses — a host's style consumers. */
   private layers = new Map<string, string>();
+  /** Frames' explicit mode choices — kept by a rename, dropped with their collection. */
+  frameModes = new Map<string, { collection: string; mode: string }>();
   private capacity: number | undefined;
 
   constructor(options: { modeCapacity?: number } = {}) {
@@ -45,6 +47,44 @@ export class FakeHost implements HostAdapter {
   async ensureCollection(name: string): Promise<void> {
     if (!this.collections.has(name)) {
       this.collections.set(name, { name, modes: [], variables: [] });
+    }
+  }
+
+  async renameCollection(from: string, to: string): Promise<void> {
+    const held = this.collections.get(from);
+    if (!held) {
+      if (this.collections.has(to)) return;
+      throw new Error(`no collection '${from}'`);
+    }
+    if (this.collections.has(to)) {
+      throw new Error(`collection '${to}' already exists`);
+    }
+    // The same object, renamed: a host keeps the collection's identity.
+    this.collections.delete(from);
+    held.name = to;
+    this.collections.set(to, held);
+    // A host aliases and binds by identity, so what pointed at it follows the new name.
+    for (const collection of this.collections.values()) {
+      for (const variable of collection.variables) {
+        for (const [mode, target] of Object.entries(variable.alias ?? {})) {
+          if (target.collection === from) {
+            (variable.alias as Record<string, VariableRef>)[mode] = {
+              ...target,
+              collection: to,
+            };
+          }
+        }
+      }
+    }
+    for (const style of this.styles.values()) {
+      for (const binding of style.bindings ?? []) {
+        if (binding.collection === from) binding.collection = to;
+      }
+    }
+    for (const [frame, choice] of this.frameModes) {
+      if (choice.collection === from) {
+        this.frameModes.set(frame, { ...choice, collection: to });
+      }
     }
   }
 
@@ -183,6 +223,9 @@ export class FakeHost implements HostAdapter {
       throw new Error(`collection '${name}' still holds variables`);
     }
     this.collections.delete(name);
+    for (const [frame, choice] of this.frameModes) {
+      if (choice.collection === name) this.frameModes.delete(frame);
+    }
   }
 
   async styleUses(names: string[]): Promise<Record<string, number>> {
@@ -191,6 +234,11 @@ export class FakeHost implements HostAdapter {
       uses[name] = [...this.layers.values()].filter((s) => s === name).length;
     }
     return uses;
+  }
+
+  /** Test helper: a frame sets a collection's mode explicitly. */
+  setFrameMode(frame: string, collection: string, mode: string): void {
+    this.frameModes.set(frame, { collection, mode });
   }
 
   /** Test helper: a layer uses a style. */

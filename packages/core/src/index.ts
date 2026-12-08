@@ -21,6 +21,11 @@ export {
   SUPPORTED_MODEL_VERSIONS,
 } from './model';
 export { plan } from './plan';
+export {
+  type CollectionRename,
+  renamedSnapshot,
+  renames,
+} from './rename';
 export { type RetiredStyle, type Retirement, retired } from './retire';
 export { type StyleForm, styleForm } from './style-form';
 export {

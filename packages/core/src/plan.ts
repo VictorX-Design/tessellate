@@ -51,7 +51,12 @@ export function plan(
             : ''
         }`,
   ];
-  const ops: Op[] = [];
+  // Renames FIRST: every later op addresses the collection by its new name.
+  const ops: Op[] = diffed.renames.map(({ from, to }) => ({
+    op: 'renameCollection' as const,
+    from,
+    to,
+  }));
   const aliases: Op[] = [];
   const place = aliasPlacer(model, capacity, policy);
 

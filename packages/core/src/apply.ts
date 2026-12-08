@@ -18,6 +18,8 @@ export interface ApplyReport {
   migrated: Array<{ from: string; to: string; layers: number }>;
   /** Entities written as deprecated (`collection/name`, `style <name>`). */
   deprecated: string[];
+  /** Collections renamed in place — identity, aliases and frames' mode choices kept. */
+  renamed: Array<{ from: string; to: string }>;
 }
 
 export async function apply(
@@ -30,10 +32,15 @@ export async function apply(
     removed: [],
     migrated: [],
     deprecated: [],
+    renamed: [],
   };
   for (const op of plan.ops) {
     try {
       switch (op.op) {
+        case 'renameCollection':
+          await adapter.renameCollection(op.from, op.to);
+          report.renamed.push({ from: op.from, to: op.to });
+          break;
         case 'ensureCollection':
           await adapter.ensureCollection(op.collection);
           break;

@@ -1,6 +1,7 @@
 import type { FigmaModel, FigmaVariable } from '@vertekum/ext-export-figma';
 import { deprecationIn } from './deprecation';
 import { aliasPlacer, fit, partOf } from './layout';
+import { renamedSnapshot, renames } from './rename';
 import { retired } from './retire';
 import { styleForm } from './style-form';
 import {
@@ -163,10 +164,13 @@ function combine(
  */
 export function diff(
   model: FigmaModel,
-  snapshot: HostSnapshot,
+  host: HostSnapshot,
   capacity?: number,
   policy: PlanPolicy = DEFAULT_POLICY,
 ): ModelDiff {
+  // A collection the model now names differently is compared as already renamed (`rename.ts`).
+  const renamed = renames(model, host, capacity, policy);
+  const { snapshot, restamp } = renamedSnapshot(host, renamed);
   const counts: Record<VariableState, number> = {
     add: 0,
     update: 0,
@@ -185,9 +189,12 @@ export function diff(
       const { state, details } = combine(
         hosts.map(({ part, host }) => ({
           part: part.name,
-          ...variableState(
-            { ...variable, ...partOf(variable, part, place) },
-            host?.variables.find((v) => v.name === variable.name),
+          ...restamped(
+            variableState(
+              { ...variable, ...partOf(variable, part, place) },
+              host?.variables.find((v) => v.name === variable.name),
+            ),
+            restamp.has(`${part.name}\u0000${variable.name}`),
           ),
         })),
         parts.length > 1,
@@ -253,7 +260,19 @@ export function diff(
     counts.remove++;
   }
 
-  return { collections, styles, counts, retired: gone };
+  return { collections, styles, counts, retired: gone, renames: renamed };
+}
+
+/** A variable whose stamp names a renamed collection: unchanged values, a refreshed stamp. */
+function restamped(
+  result: { state: VariableState; details: string[] },
+  restamp: boolean,
+): { state: VariableState; details: string[] } {
+  if (!restamp || result.state !== 'unchanged') return result;
+  return {
+    state: 'update',
+    details: ['collection renamed — stamp refresh only'],
+  };
 }
 
 export interface HostDrift {

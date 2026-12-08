@@ -154,6 +154,20 @@ export class FigmaAdapter implements HostAdapter {
     return all.find((c) => c.name === name);
   }
 
+  async renameCollection(from: string, to: string): Promise<void> {
+    const collection = await this.collection(from);
+    if (!collection) {
+      if (await this.collection(to)) return;
+      throw new Error(`no collection '${from}'`);
+    }
+    if (await this.collection(to)) {
+      throw new Error(`collection '${to}' already exists`);
+    }
+    // In place: the collection keeps its id, so its modes, variables, aliases to them and every
+    // frame's explicit mode choice stay — here and in files using the published library.
+    collection.name = to;
+  }
+
   async ensureCollection(name: string): Promise<void> {
     if (!(await this.collection(name))) {
       figma.variables.createVariableCollection(name);

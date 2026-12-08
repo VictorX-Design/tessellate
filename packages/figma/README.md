@@ -104,6 +104,13 @@ collection, and an alias always reaches the collection it names. A model older t
 `draft.07` is refused; re-export it. A file applied from an older model doesn't show its
 aliases as edited.
 
+A model built from **one** composition names that collection without the composition
+(`sub-theme`). A file applied from a model that still named it `sub-theme/acme` has the
+collection **renamed in place**: it keeps its modes, its variables, every alias to them and
+every frame's mode choice, in this file and in files using its published library. The diff
+marks it "renamed from `sub-theme/acme`", and the apply report lists the rename with the
+library changes.
+
 ### What the file remembers
 
 The first successful apply **binds** the design file to the artifact it came from. The

@@ -21,6 +21,8 @@ type DiffMessage = {
     collections: CollectionDiff[];
     styles: Array<{ name: string; state: string; replacement?: string }>;
     counts: Record<string, number>;
+    /** Host collections renamed in place (a one-composition model drops the suffix). */
+    renames: Array<{ from: string; to: string }>;
   };
   /** Layers in this file using each removed or deprecated style. */
   uses: Record<string, number>;
@@ -204,8 +206,15 @@ function renderDiff(message: DiffMessage): void {
         const modes = collection.missingModes.length
           ? ` <small>+modes: ${collection.missingModes.join(', ')}</small>`
           : '';
+        const renamed = message.diff.renames.find(
+          (r) => r.to === collection.name,
+        );
         return `<details open><summary><strong>${esc(collection.name)}</strong>${
-          collection.exists ? '' : ' (new)'
+          renamed
+            ? ` <small>(renamed from ${esc(renamed.from)})</small>`
+            : collection.exists
+              ? ''
+              : ' (new)'
         }${modes}</summary><ul>${rows || '<li><small>no changes</small></li>'}</ul></details>`;
       })
       .join('') +
@@ -256,6 +265,10 @@ window.onmessage = (event: MessageEvent) => {
     // What happened to the library, as lines to paste into its release notes: files using the
     // published library only learn of a removal when it is published.
     const lines = [
+      ...report.renamed.map(
+        (r: { from: string; to: string }) =>
+          `Renamed collection ${r.from} to ${r.to}`,
+      ),
       ...report.removed.map((r: string) => `Removed ${r}`),
       ...report.migrated.map(
         (m: { from: string; to: string; layers: number }) =>

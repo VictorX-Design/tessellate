@@ -1,5 +1,6 @@
 import type { FigmaType, VariableRef } from '@vertekum/ext-export-figma';
 import type { Binding } from './binding';
+import type { CollectionRename } from './rename';
 import type { Retirement } from './retire';
 
 /**
@@ -65,6 +66,11 @@ export interface HostAdapter {
   /** Modes-per-collection the seat allows; undefined = unknown (assume enough). */
   modeCapacity(): number | undefined;
   ensureCollection(name: string): Promise<void>;
+  /**
+   * Renames a collection in place — its identity (modes, variables, aliases to them, frames'
+   * mode choices) stays. A no-op when `from` is gone and `to` exists (already renamed).
+   */
+  renameCollection(from: string, to: string): Promise<void>;
   ensureMode(collection: string, mode: string): Promise<void>;
   upsertVariable(
     collection: string,
@@ -142,9 +148,12 @@ export interface ModelDiff {
   counts: Record<VariableState, number>;
   /** Everything tessellate made that the model no longer holds (see `retire.ts`). */
   retired: Retirement;
+  /** Host collections the model now names differently, renamed in place (see `rename.ts`). */
+  renames: CollectionRename[];
 }
 
 export type Op =
+  | { op: 'renameCollection'; from: string; to: string }
   | { op: 'ensureCollection'; collection: string }
   | { op: 'ensureMode'; collection: string; mode: string }
   | {
