@@ -19,7 +19,12 @@ type DiffMessage = {
   type: 'diff';
   diff: {
     collections: CollectionDiff[];
-    styles: Array<{ name: string; state: string; replacement?: string }>;
+    styles: Array<{
+      name: string;
+      kind: 'text' | 'effect';
+      state: string;
+      replacement?: string;
+    }>;
     counts: Record<string, number>;
     /** Host collections renamed in place (a one-composition model drops the suffix). */
     renames: Array<{ from: string; to: string }>;
@@ -178,17 +183,20 @@ function renderDiff(message: DiffMessage): void {
     const n = message.uses[name];
     return n === undefined ? '' : ` <small>used by ${n} layer(s) here</small>`;
   };
-  const styleRows = message.diff.styles
-    .filter((s) => s.state !== 'unchanged')
-    .map(
-      (s) =>
-        `<li>${badge(s.state)} <code>${esc(s.name)}</code>${
-          s.replacement
-            ? ` → <code>${esc(s.replacement)}</code> <small>(usages move)</small>`
-            : ''
-        }${usedBy(s.name)}</li>`,
-    )
-    .join('');
+  const styleRowsOf = (kind: 'text' | 'effect') =>
+    message.diff.styles
+      .filter((s) => s.kind === kind && s.state !== 'unchanged')
+      .map(
+        (s) =>
+          `<li>${badge(s.state)} <code>${esc(s.name)}</code>${
+            s.replacement
+              ? ` → <code>${esc(s.replacement)}</code> <small>(usages move)</small>`
+              : ''
+          }${usedBy(s.name)}</li>`,
+      )
+      .join('');
+  const styleRows = styleRowsOf('text');
+  const effectRows = styleRowsOf('effect');
   $('detail').innerHTML =
     message.diff.collections
       .map((collection) => {
@@ -220,6 +228,9 @@ function renderDiff(message: DiffMessage): void {
       .join('') +
     (styleRows
       ? `<details open><summary><strong>text styles</strong></summary><ul>${styleRows}</ul></details>`
+      : '') +
+    (effectRows
+      ? `<details open><summary><strong>effect styles</strong></summary><ul>${effectRows}</ul></details>`
       : '');
   // Nothing to write and nothing to (re)bind → nothing to apply.
   const bindOnly = !message.bound || (rebind && message.mismatch !== undefined);
