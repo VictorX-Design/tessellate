@@ -14,6 +14,12 @@ export {
 export { type CompositionReadout, compositionReadout } from './compositions';
 export { deprecationIn, withDeprecation } from './deprecation';
 export { diff, type HostDrift, hostDrift } from './diff';
+export {
+  type EffectForm,
+  effectForm,
+  type ShadowLayer,
+  srgb,
+} from './effect-form';
 export { FakeHost } from './fake-host';
 export {
   type ModelIssue,

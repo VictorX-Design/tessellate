@@ -1,5 +1,6 @@
 import type { FigmaType, VariableRef } from '@vertekum/ext-export-figma';
 import type { Binding } from './binding';
+import type { ShadowLayer } from './effect-form';
 import type { CollectionRename } from './rename';
 import type { Retirement } from './retire';
 
@@ -103,6 +104,16 @@ export interface HostAdapter {
     deprecated?: string;
     stamp: Stamp;
   }): Promise<void>;
+  /**
+   * Writes an effect style's shadow layers, in order, replacing whatever layers it held — a
+   * re-apply leaves the model's layers and no others.
+   */
+  upsertEffectStyle(style: {
+    name: string;
+    layers: ShadowLayer[];
+    deprecated?: string;
+    stamp: Stamp;
+  }): Promise<void>;
   /** Moves every layer in this document using style `from` onto `to`; returns how many moved. */
   migrateStyleUsages(from: string, to: string): Promise<number>;
   removeTextStyle(name: string): Promise<void>;
@@ -182,6 +193,13 @@ export type Op =
         variable?: string;
       }>;
       bindings: StyleBinding[];
+      deprecated?: string;
+      stamp: Stamp;
+    }
+  | {
+      op: 'upsertEffectStyle';
+      name: string;
+      layers: ShadowLayer[];
       deprecated?: string;
       stamp: Stamp;
     }

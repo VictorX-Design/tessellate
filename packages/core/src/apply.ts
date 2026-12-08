@@ -79,6 +79,19 @@ export async function apply(
             report.deprecated.push(`style ${op.name}`);
           }
           break;
+        case 'upsertEffectStyle':
+          await adapter.upsertEffectStyle({
+            name: op.name,
+            layers: op.layers,
+            ...(op.deprecated !== undefined
+              ? { deprecated: op.deprecated }
+              : {}),
+            stamp: op.stamp,
+          });
+          if (op.deprecated !== undefined) {
+            report.deprecated.push(`style ${op.name}`);
+          }
+          break;
         case 'migrateStyleUsages': {
           const layers = await adapter.migrateStyleUsages(op.from, op.to);
           report.migrated.push({ from: op.from, to: op.to, layers });

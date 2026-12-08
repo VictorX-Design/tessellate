@@ -1,4 +1,5 @@
 import type { FigmaModel } from '@vertekum/ext-export-figma';
+import { effectForm } from './effect-form';
 import { aliasPlacer, fit, partOf } from './layout';
 import { styleForm } from './style-form';
 import type { ModelDiff } from './types';
@@ -131,8 +132,28 @@ export function plan(
       (s) => s.name === style.name && s.kind === style.kind,
     )?.state;
     if (state === 'unchanged') continue;
+    if (style.kind === 'effect') {
+      const effect = effectForm(style);
+      if (effect.notes.length > 0) {
+        for (const note of effect.notes)
+          if (!notes.includes(note)) notes.push(note);
+        continue;
+      }
+      // The stamp is the same applied form diff compares against, as for a text style.
+      const form = styleForm(style, model, capacity, policy);
+      ops.push({
+        op: 'upsertEffectStyle',
+        name: style.name,
+        layers: effect.layers,
+        ...(style.deprecated !== undefined
+          ? { deprecated: style.deprecated }
+          : {}),
+        stamp: stampFor('styles', style.name, model.version, form.applied),
+      });
+      continue;
+    }
     if (style.kind !== 'text') {
-      notes.push(`style '${style.name}' (${style.kind}) is not applied in v1`);
+      notes.push(`style '${style.name}' (${style.kind}) is not applied`);
       continue;
     }
     const form = styleForm(style, model, capacity, policy);

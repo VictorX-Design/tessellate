@@ -1,6 +1,7 @@
 import type { VariableRef } from '@vertekum/ext-export-figma';
 import { type Binding, parseBinding } from './binding';
 import { withDeprecation } from './deprecation';
+import type { ShadowLayer } from './effect-form';
 import {
   type HostAdapter,
   type HostSnapshot,
@@ -186,6 +187,29 @@ export class FakeHost implements HostAdapter {
       name: style.name,
       properties: style.properties,
       bindings: [...style.bindings],
+      stamp: style.stamp,
+      ...(description !== '' ? { description } : {}),
+    });
+  }
+
+  async upsertEffectStyle(style: {
+    name: string;
+    layers: ShadowLayer[];
+    deprecated?: string;
+    stamp: Stamp;
+  }): Promise<void> {
+    // Layers are replaced, not merged — a host writes the whole effect list.
+    const description = withDeprecation(
+      this.styles.get(style.name)?.description,
+      style.deprecated,
+    );
+    this.styles.set(style.name, {
+      kind: 'effect',
+      name: style.name,
+      properties: style.layers.map((layer, index) => ({
+        property: String(index),
+        value: layer,
+      })),
       stamp: style.stamp,
       ...(description !== '' ? { description } : {}),
     });

@@ -56,6 +56,13 @@ font size × the multiplier, per mode). A line height the model gives as a multi
 as a fixed percentage and never bound. The plan notes name every reference left unbound, and
 why.
 
+Effect styles take the model's shadow layers, in order: each layer is a drop shadow (an inner
+shadow when the layer is inset) with its colour converted to sRGB (oklch and oklab included,
+clamped into gamut) and its offsets, blur and spread in px. A re-apply writes the whole list,
+so the style holds the model's layers and no others. A layer that isn't in px, or a colour with
+no sRGB form here, leaves the style unwritten and is named in the plan's notes. Effect styles
+are not removed when the model drops them; that stays a text-style feature for now.
+
 ## Removed and deprecated tokens
 
 The token files are the source of truth, and the plugin follows them:

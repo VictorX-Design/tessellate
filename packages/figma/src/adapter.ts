@@ -3,7 +3,9 @@ import {
   type HostAdapter,
   type HostSnapshot,
   parseBinding,
+  type ShadowLayer,
   type SnapshotCollection,
+  type SnapshotStyle,
   type SnapshotVariable,
   type Stamp,
   type StyleBinding,
@@ -119,16 +121,31 @@ export class FigmaAdapter implements HostAdapter {
       });
     }
 
-    const styles = (await figma.getLocalTextStylesAsync()).map((style) => ({
-      kind: 'text' as const,
-      name: style.name,
-      properties: [
-        { property: 'font-family', value: style.fontName.family },
-        { property: 'font-size', value: `${style.fontSize}px` },
-      ],
-      ...(style.description ? { description: style.description } : {}),
-      stamp: readStamp(style),
-    }));
+    const styles: SnapshotStyle[] = (await figma.getLocalTextStylesAsync()).map(
+      (style) => ({
+        kind: 'text' as const,
+        name: style.name,
+        properties: [
+          { property: 'font-family', value: style.fontName.family },
+          { property: 'font-size', value: `${style.fontSize}px` },
+        ],
+        ...(style.description ? { description: style.description } : {}),
+        stamp: readStamp(style),
+      }),
+    );
+    // Effect styles compare by stamp too: their properties are only what a reader needs to see.
+    for (const style of await figma.getLocalEffectStylesAsync()) {
+      styles.push({
+        kind: 'effect',
+        name: style.name,
+        properties: style.effects.map((effect, index) => ({
+          property: String(index),
+          value: effect.type,
+        })),
+        ...(style.description ? { description: style.description } : {}),
+        stamp: readStamp(style),
+      });
+    }
     return { collections, styles };
   }
 
@@ -504,6 +521,44 @@ export class FigmaAdapter implements HostAdapter {
       uses[name] = style ? (await style.getStyleConsumersAsync()).length : 0;
     }
     return uses;
+  }
+
+  async upsertEffectStyle(wanted: {
+    name: string;
+    layers: ShadowLayer[];
+    deprecated?: string;
+    stamp: Stamp;
+  }): Promise<void> {
+    const styles = await figma.getLocalEffectStylesAsync();
+    const style =
+      styles.find((s) => s.name === wanted.name) ?? figma.createEffectStyle();
+    style.name = wanted.name;
+    // The whole list is written: a re-apply leaves the model's layers and no others.
+    style.effects = wanted.layers.map(
+      (layer): DropShadowEffect | InnerShadowEffect =>
+        layer.kind === 'inner'
+          ? {
+              type: 'INNER_SHADOW',
+              color: layer.color,
+              offset: { x: layer.offsetX, y: layer.offsetY },
+              radius: layer.blur,
+              spread: layer.spread,
+              visible: true,
+              blendMode: 'NORMAL',
+            }
+          : {
+              type: 'DROP_SHADOW',
+              color: layer.color,
+              offset: { x: layer.offsetX, y: layer.offsetY },
+              radius: layer.blur,
+              spread: layer.spread,
+              visible: true,
+              blendMode: 'NORMAL',
+              showShadowBehindNode: false,
+            },
+    );
+    style.description = withDeprecation(style.description, wanted.deprecated);
+    style.setPluginData(STAMP_KEY, JSON.stringify(wanted.stamp));
   }
 
   async upsertTextStyle(wanted: {
